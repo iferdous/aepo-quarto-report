@@ -1,0 +1,12 @@
+.DS_Store
+.Rhistory
+.Rapp.history
+.Rproj.user/
+__pycache__/
+/.quarto/
+/eval_results/
+/eval_results.zip
+/11_5_report.pdf
+/11_5_report.tex
+/11_5_report.knit.md
+/11_5_report_files/
