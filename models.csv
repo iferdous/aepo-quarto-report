@@ -1,0 +1,15 @@
+key,short,label,checkpoint,on_charts
+trained_80bps,80bps,Trained @ 80 bps,/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/model.pt,yes
+trained_80bps_then_15bps,80->15bps,Trained @ 80 -> 15 bps,/Volumes/Lab_Drive/models/cfa3369a-1993-4e0b-841c-917bcc80d6eb/results/v3/base-plus_full/11_bps_unfreeze_previous_trained_80/2026-10-31_20-34-35/model.pt,yes
+trained_80bps_then_12bps,80->12bps,Trained @ 80 -> 12 bps,/Volumes/Lab_Drive/models/ee43b824-26cd-42b8-a546-8e1ae7380f6c/results/v3/base-plus_full/12_bps_unfreeze_previous_trained_80/2026-10-31_18-47-48/model.pt,no
+libri_snr-all,libri-all,LibriMix -10/0/+10 dB,/Volumes/Lab_Drive/models/0dad051d-2587-4d1a-8a16-a1ba86e21380/results/v3/base-plus_full/libri_snr-all/2026-11-04_01-32-40/model.pt,yes
+libri_snr-all_extra,libri-all-extra,LibriMix -20..+20 dB,/Volumes/Lab_Drive/models/e6365c01-447b-4dc8-99ba-a552cd7fc28b/results/v3/base-plus_full/libri_snr-all_extra/2026-11-04_03-10-25/model.pt,no
+libri_snr-all_proper,libri_by_five,LibriMix -10_10_by_5,/Volumes/Lab_Drive/models/7420b8d9-5fe6-4a40-a487-1090814066ef/results/v3/base-plus_full/libri_snr-all_proper/2026-11-05_14-49-09/model.pt,no
+libri_snr-all_proper_maskd_len_5,libri_masked_5_all,"LibriMix -10..+10 by 5, mask 5",/Volumes/Lab_Drive/models/a48c8b1f-eb86-4ac4-a5b8-716ea757008f/results/v3/base-plus_full/libri_snr-all_proper_maskd_len_5/2026-11-05_21-06-40/model.pt,yes
+libri-all_masked_len_5_vocoder,libri_masked_5_vocode,"LibriMix -10..+10 by 5, mask 5, voc",/Volumes/Lab_Drive/models/8d0fbca1-1a15-40f6-933c-a926f2cd213b/results/v3/base-plus_full/libri_snr-all_proper_maskd_len_5_vocoder/2026-11-05_21-49-46/model.pt,yes
+80_nMixes_16_batch_129_masktime_10_broad,bubble_time-mask10_broad,Bubble 80 mask 10 Broad,/Volumes/Lab_Drive/models/b63c19d5-98ff-4180-9651-a8e418547316/results/v3/base-plus_full/80_nMixes_16_batch_129_masktime_10_broad/2026-11-06_09-11-47/model.pt,yes
+80_nMixes_16_batch_129_masktime_10_narrow,bubble_time-mask10_narrow,Bubble 80 mask 10 Narrow,/Volumes/Lab_Drive/models/c0914a02-4312-4a65-9bc1-9fef7ca7e0ee/results/v3/base-plus_full/80_nMixes_16_batch_129_masktime_10_broad/2026-11-06_09-42-15/model.pt,yes
+libri_snr-all_proper_maskd_len_10,LibriMix_mask10_broad,LibriMix mask 10 Broad,/Volumes/Lab_Drive/models/f5084a15-af7e-41a2-a87f-5373c3678b65/results/v3/base-plus_full/libri_snr-all_proper_maskd_len_10_vocoder_broad/2026-11-06_05-04-06/model.pt,yes
+libri_droput,libri_dropout_intact,LibriMix droput 0.2,/Volumes/Lab_Drive/models/507951e2-1c31-49e0-b5ff-2b5fbb077649/results/v3/base-plus_full/libri_snr-all_proper_maskd_len_5/2026-11-07_04-44-36/model.pt,yes
+bubbles_dropout_nospec,bubbles_dropout_nospec_intact,Bubbles drop 0.2 no spec,/Volumes/Lab_Drive/models/bbdb22c9-1ff1-4079-ba48-83612b97e694/results/v3/base-plus_full/80_nMixes_16_batch_129_masktime_10_broad_dropout_02/2026-11-10_11-14-55/model.pt,yes
+bub_80_nospec_nodrop,bubbles_nodrop_nospec_intact,Bubbles 80 bps intact,/Volumes/Lab_Drive/models/7cebe37b-e91c-4fa1-a234-401d18420845/results/v3/base-plus_full/80_nMixes_16_batch_129_masktime_10_broad_dropout_02/2026-11-10_15-03-58/model.pt,yes
