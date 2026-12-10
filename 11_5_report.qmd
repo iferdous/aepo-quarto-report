@@ -1,0 +1,189 @@
+---
+title: "Model Evaluations and Report (11/5)"
+subtitle: "University of Wisconsin–Madison"
+author: "Tristan Zippert"
+engine: knitr
+format:
+  pdf:
+    documentclass: scrartcl
+    papersize: a4
+    geometry: margin=0.75in
+    toc: true
+    toc-depth: 2
+params:
+  project_dir: "."
+  eval_dir: "eval_results"
+  models_file: "models.csv"
+  python: "python3"
+execute:
+  echo: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+source("report_plots.R", local = TRUE)
+
+read_report <- function(params) {
+  output <- tempfile(fileext = ".json")
+  on.exit(unlink(output))
+  python <- Sys.which(params$python)
+  if (!nzchar(python)) stop("Choose a valid Python interpreter in the python parameter.")
+  args <- c("-B", "report_data.py", "--project-dir", params$project_dir,
+            "--eval-dir", params$eval_dir, "--models-file", params$models_file,
+            "--output", output)
+  diagnostic <- suppressWarnings(system2(python, shQuote(args), stdout = TRUE, stderr = TRUE))
+  if (!is.null(attr(diagnostic, "status")) || !file.exists(output)) {
+    stop(paste(diagnostic, collapse = "\n"), call. = FALSE)
+  }
+  jsonlite::fromJSON(output, simplifyVector = FALSE)
+}
+
+row_table <- function(rows) {
+  header <- unlist(rows[[1]])
+  rows <- lapply(rows[-1], function(row) {
+    vapply(row, function(value) if (is.null(value)) "Not recorded" else as.character(value), "")
+  })
+  table <- as.data.frame(do.call(rbind, rows), stringsAsFactors = FALSE)
+  names(table) <- header
+  table
+}
+
+report <- read_report(params)
+models <- report$models
+labels <- unlist(report$labels)
+short_names <- setNames(vapply(models, `[[`, "", "short"), vapply(models, `[[`, "", "key"))
+model_labels <- setNames(vapply(models, `[[`, "", "label"), names(short_names))
+bubble <- prepare_chart(report$charts$bubble, models, "bubble")
+libri <- prepare_chart(report$charts$librispeech, models, "librispeech")
+```
+
+# Test conditions
+
+```{r}
+#| label: test-conditions
+
+conditions <- row_table(report$test_grid)
+conditions[[1]] <- gsub("=", "", conditions[[1]], fixed = TRUE)
+knitr::kable(conditions, format = "pipe")
+```
+
+# Model configurations
+
+Training settings are read from the checkpoint's configuration or the copy recorded during evaluation. Training history is shown when available.
+
+```{r}
+#| label: model-configurations
+#| results: asis
+
+for (model in models) {
+  cat("\n\n## ", model$label, "\n\n", sep = "")
+  rows <- report$configurations[[model$key]]
+  if (is.null(rows)) {
+    cat("Training configuration unavailable for this checkpoint.\n\n")
+  } else {
+    settings <- row_table(c(list(c("Setting", "Value")), rows))
+    settings$Value[1] <- basename(settings$Value[1])
+    print(knitr::kable(settings, format = "pipe"))
+    cat("\n\n")
+  }
+}
+```
+
+# Figure data
+
+```{r}
+#| label: figure-data
+#| results: asis
+
+figure_data <- list("Bubble noise (bubbles per second)" = bubble, "LibriSpeech mix (SNR in dB)" = libri)
+for (name in names(figure_data)) {
+  cat("\n\n## ", name, "\n\n", sep = "")
+  rows <- figure_data[[name]]
+  for (condition in unique(as.character(rows$condition))) {
+    cat("\n\n### ", condition, "\n\n", sep = "")
+    selected <- rows[rows$condition == condition, ]
+    print(knitr::kable(figure_table(selected, short_names), format = "pipe", digits = 1))
+    cat("\n\n")
+  }
+}
+```
+
+# Bubble comparison figures
+
+```{r}
+#| label: fig-bubble-curve
+#| fig-cap: "Bubble noise accuracy by model. The bubble-rate axis is logarithmic."
+#| fig-pos: H
+#| fig-width: 9
+#| fig-height: 4.6
+
+accuracy_plot(bubble, "bubble", reference = report$chance)
+```
+
+```{r}
+#| label: fig-bubble-bars
+#| fig-cap: "Grouped comparison of model accuracy under bubble noise."
+#| fig-pos: H
+#| fig-width: 9
+#| fig-height: 8
+
+accuracy_plot(bubble, "bubble", view = "bars", reference = 50)
+```
+
+```{r}
+#| label: fig-bubble-models
+#| fig-cap: "Vocoder comparison by model. The bubble-rate axis is logarithmic."
+#| fig-pos: H
+#| fig-width: 9
+#| fig-height: 8
+
+accuracy_plot(bubble, "bubble", view = "models", reference = 50)
+```
+
+# LibriSpeech comparison
+
+```{r}
+#| label: fig-librispeech-curve
+#| fig-cap: "LibriSpeech mix accuracy by model and test SNR."
+#| fig-pos: H
+#| fig-width: 9
+#| fig-height: 4.6
+
+accuracy_plot(libri, "librispeech", reference = report$chance)
+```
+
+# Confusion matrices
+
+Rows show the true phoneme and columns show the model prediction. Cell values are row percentages. N is the number of trials for that row.
+
+```{r}
+#| label: bubble-confusions
+#| results: asis
+#| fig-width: 9
+#| fig-height: 3.8
+
+for (model in models) {
+  cat("\n\n## ", model_labels[[model$key]], "\n\n", sep = "")
+  groups <- Filter(function(group) identical(group$model, model$key), report$confusion)
+  for (group in groups) {
+    if (!length(group$matrices)) {
+      cat("No bubble evaluations for this model under the configured conditions.\n\n")
+      next
+    }
+    cat("\n\n### ", group$rate, " bubbles per second\n\n", sep = "")
+    print(confusion_plot(group$matrices, labels))
+    cat("\n\n")
+    for (entry in group$matrices) {
+      caption <- sprintf("%s at %g dB, %.1f%% overall accuracy (run %s)",
+                         vocoder_labels[[entry$vocoder]], entry$snr,
+                         entry$accuracy, entry$folder)
+      print(knitr::kable(confusion_table(entry, labels), format = "pipe",
+                         row.names = FALSE, digits = 1, caption = caption))
+      cat("\n\n")
+    }
+  }
+}
+```
