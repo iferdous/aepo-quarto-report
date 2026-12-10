@@ -1,0 +1,485 @@
+#+AUTHOR: Tristan Zippert
+#+DATE: \today
+#+LaTeX_HEADER: \documentclass[10pt,a4paper,showtrims]
+#+LaTeX_HEADER: \hypersetup{colorlinks=true, urlcolor={blue}, linkcolor={blue}}
+
+#+LaTex_HEADER: \usepackage{epigraph} \usepackage[labelfont=bf]{caption}
+
+#+LaTeX_HEADER: \usepackage{tcolorbox}
+#+LATEX_HEADER: \usepackage[margin=0.75in]{geometry}
+#+LATEX_HEADER: \usepackage{float}
+#+LATEX_HEADER: \usepackage{tabularx}
+# let long names like libri_masked_5_vocode wrap at underscores in tables and captions
+#+LATEX_HEADER: \DeclareRobustCommand{\_}{\textunderscore\allowbreak}
+
+#+STARTUP: inlineimages
+#+OPTIONS: H:8 toc:4 ^:{}
+#+STARTUP: inlineimages
+#+TITLE:  Model Evaluations and Report (11/5)
+#+SUBTITLE: University of Wisconsin-Madison
+#+latex: \clearpage
+#+PROPERTY: header-args :dir /Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main
+#+PROPERTY: header-args:python :colnames no :var models=models :var eval_dir="eval_results" :var fig_dir="eval_results" :var csv_dir=(concat (file-name-sans-extension (buffer-file-name)) "_tables")
+
+* Models :noexport:
+#+NAME: models
+| key                   | short           | label                  | checkpoint                                                                                                                                        | on_charts |
+|-----------------------+-----------------+------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------+----------|
+| trained_80bps          | 80bps           | Trained @ 80 bps       | model.pt                                                                                                                                          | yes      |
+| trained_80bps_then_15bps | 80->15bps       | Trained @ 80 -> 15 bps | /Volumes/Lab_Drive/models/cfa3369a-1993-4e0b-841c-917bcc80d6eb/results/v3/base-plus_full/11_bps_unfreeze_previous_trained_80/2026-10-31_20-34-35/model.pt | yes      |
+| trained_80bps_then_12bps | 80->12bps       | Trained @ 80 -> 12 bps | /Volumes/Lab_Drive/models/ee43b824-26cd-42b8-a546-8e1ae7380f6c/results/v3/base-plus_full/12_bps_unfreeze_previous_trained_80/2026-10-31_18-47-48/model.pt | no      |
+| libri_snr-all          | libri-all       | LibriMix -10/0/+10 dB  | /Volumes/Lab_Drive/models/0dad051d-2587-4d1a-8a16-a1ba86e21380/results/v3/base-plus_full/libri_snr-all/2026-11-04_01-32-40/model.pt                   | yes      |
+| libri_snr-all_extra     | libri-all-extra | LibriMix -20..+20 dB   | /Volumes/Lab_Drive/models/e6365c01-447b-4dc8-99ba-a552cd7fc28b/results/v3/base-plus_full/libri_snr-all_extra/2026-11-04_03-10-25/model.pt              | no       |
+| libri_snr-all_proper | libri_by_five| LibriMix -10_10_by_5| /Volumes/Lab_Drive/models/7420b8d9-5fe6-4a40-a487-1090814066ef/results/v3/base-plus_full/libri_snr-all_proper/2026-11-05_14-49-09/model.pt| no|
+| libri_snr-all_proper_maskd_len_5 | libri_masked_5_all | LibriMix -10..+10 by 5, mask 5 | /Volumes/Lab_Drive/models/a48c8b1f-eb86-4ac4-a5b8-716ea757008f/results/v3/base-plus_full/libri_snr-all_proper_maskd_len_5/2026-11-05_21-06-40/model.pt |yes|
+| libri-all_masked_len_5_vocoder | libri_masked_5_vocode | LibriMix -10..+10 by 5, mask 5, voc| /Volumes/Lab_Drive/models/8d0fbca1-1a15-40f6-933c-a926f2cd213b/results/v3/base-plus_full/libri_snr-all_proper_maskd_len_5_vocoder/2026-11-05_21-49-46| yes|
+| 80_nMixes_16_batch_129_masktime_10_broad | bubble_time-mask10_broad| Bubble 80 mask 10 Broad| /Volumes/Lab_Drive/models/b63c19d5-98ff-4180-9651-a8e418547316/results/v3/base-plus_full/80_nMixes_16_batch_129_masktime_10_broad/2026-11-06_09-11-47/model.pt| yes|
+| 80_nMixes_16_batch_129_masktime_10_narrow | bubble_time-mask10_narrow | Bubble 80 mask 10 Narrow | /Volumes/Lab_Drive/models/c0914a02-4312-4a65-9bc1-9fef7ca7e0ee/results/v3/base-plus_full/80_nMixes_16_batch_129_masktime_10_broad/2026-11-06_09-42-15/model.pt | yes|
+| libri_snr-all_proper_maskd_len_10 | LibriMix_mask10_broad| LibriMix mask 10 Broad | /Volumes/Lab_Drive/models/f5084a15-af7e-41a2-a87f-5373c3678b65/results/v3/base-plus_full/libri_snr-all_proper_maskd_len_10_vocoder_broad/2026-11-06_05-04-06/model.pt |yes|
+| libri_droput | libri_dropout_intact| LibriMix droput 0.2 | /Volumes/Lab_Drive/models/507951e2-1c31-49e0-b5ff-2b5fbb077649/results/v3/base-plus_full/libri_snr-all_proper_maskd_len_5/2026-11-07_04-44-36/model.pt | yes | 
+| bubbles_dropout_nospec | bubbles_dropout_nospec_intact| Bubbles drop 0.2 no spec | /Volumes/Lab_Drive/models/bbdb22c9-1ff1-4079-ba48-83612b97e694/results/v3/base-plus_full/80_nMixes_16_batch_129_masktime_10_broad_dropout_02/2026-11-10_11-14-55/model.pt | yes |
+| bub_80_nospec_nodrop | bubbles_nodrop_nospec_intact | Bubbles 80 bps intact | /Volumes/Lab_Drive/models/7cebe37b-e91c-4fa1-a234-401d18420845/results/v3/base-plus_full/80_nMixes_16_batch_129_masktime_10_broad_dropout_02/2026-11-10_15-03-58/model.pt | yes
+
+
+* Test Conditions
+#+NAME: tbl-test-conditions
+#+HEADER: :var table="tbl-test-conditions"
+#+BEGIN_SRC python :results value table :exports results
+import os, sys; sys.path.insert(0, os.getcwd())
+from org_tables import test_conditions
+return test_conditions(table, models=models, eval_dir=eval_dir, csv_dir=csv_dir)
+#+END_SRC
+
+#+ATTR_LATEX: :environment tabularx :width \textwidth :align *{6}{>{\raggedright\arraybackslash}X} :font \small
+#+RESULTS: tbl-test-conditions
+| Vocoder condition  | Spyral spread (dB/oct) | SNR (dB) | Bubbles per second | Vocoded signal             | Trials per condition |
+|--------------------+------------------------+----------+--------------------+----------------------------+----------------------|
+| Intact (=none=)      |                    --- |      -28 | 15, 30, 40, 50, 80 | ---                        |                  602 |
+| Spyral (=spiral-40=) |                    -40 |      -16 | 15, 30, 40, 50, 80 | final speech+noise mixture |                  602 |
+| Spyral (=spiral-12=) |                    -12 |      -13 | 15, 30, 40, 50, 80 | final speech+noise mixture |                  602 |
+
+#+NAME: score-models
+#+BEGIN_SRC python :results output :exports none :eval no-export
+import os, sys; sys.path.insert(0, os.getcwd())
+from org_tables import score_models
+print(score_models(models, eval_dir=eval_dir))
+#+END_SRC
+
+#+RESULTS: score-models
+#+begin_example
+Trials per condition: 602
+
+model                        bubble     librispeech  checkpoint
+trained_80bps                scored     n/a          model.pt
+trained_80bps_then_15bps     scored     n/a          /Volumes/Lab_Drive/models/cfa3369a-1993-4e0b-841c-917bcc80d6eb/results/v3/base-plus_full/11_bps_unfreeze_previous_trained_80/2026-10-31_20-34-35/model.pt
+trained_80bps_then_12bps     scored     n/a          /Volumes/Lab_Drive/models/ee43b824-26cd-42b8-a546-8e1ae7380f6c/results/v3/base-plus_full/12_bps_unfreeze_previous_trained_80/2026-10-31_18-47-48/model.pt
+libri_snr-all                scored     scored       /Volumes/Lab_Drive/models/0dad051d-2587-4d1a-8a16-a1ba86e21380/results/v3/base-plus_full/libri_snr-all/2026-11-04_01-32-40/model.pt
+libri_snr-all_extra          scored     scored       /Volumes/Lab_Drive/models/e6365c01-447b-4dc8-99ba-a552cd7fc28b/results/v3/base-plus_full/libri_snr-all_extra/2026-11-04_03-10-25/model.pt
+libri_snr-all_proper         scored     scored       /Volumes/Lab_Drive/models/7420b8d9-5fe6-4a40-a487-1090814066ef/results/v3/base-plus_full/libri_snr-all_proper/2026-11-05_14-49-09/model.pt
+libri_snr-all_proper_maskd_len_5 scored     scored       /Volumes/Lab_Drive/models/a48c8b1f-eb86-4ac4-a5b8-716ea757008f/results/v3/base-plus_full/libri_snr-all_proper_maskd_len_5/2026-11-05_21-06-40/model.pt
+libri-all_masked_len_5_vocoder scored     scored       /Volumes/Lab_Drive/models/8d0fbca1-1a15-40f6-933c-a926f2cd213b/results/v3/base-plus_full/libri_snr-all_proper_maskd_len_5_vocoder/2026-11-05_21-49-46
+80_nMixes_16_batch_129_masktime_10_broad scored     n/a          /Volumes/Lab_Drive/models/b63c19d5-98ff-4180-9651-a8e418547316/results/v3/base-plus_full/80_nMixes_16_batch_129_masktime_10_broad/2026-11-06_09-11-47/model.pt
+80_nMixes_16_batch_129_masktime_10_narrow scored     n/a          /Volumes/Lab_Drive/models/c0914a02-4312-4a65-9bc1-9fef7ca7e0ee/results/v3/base-plus_full/80_nMixes_16_batch_129_masktime_10_broad/2026-11-06_09-42-15/model.pt
+libri_snr-all_proper_maskd_len_10 scored     scored       /Volumes/Lab_Drive/models/f5084a15-af7e-41a2-a87f-5373c3678b65/results/v3/base-plus_full/libri_snr-all_proper_maskd_len_10_vocoder_broad/2026-11-06_05-04-06/model.pt
+libri_droput                 scored     scored       /Volumes/Lab_Drive/models/507951e2-1c31-49e0-b5ff-2b5fbb077649/results/v3/base-plus_full/libri_snr-all_proper_maskd_len_5/2026-11-07_04-44-36/model.pt
+bubbles_dropout_nospec       scored     n/a          /Volumes/Lab_Drive/models/bbdb22c9-1ff1-4079-ba48-83612b97e694/results/v3/base-plus_full/80_nMixes_16_batch_129_masktime_10_broad_dropout_02/2026-11-10_11-14-55/model.pt
+bub_80_nospec_nodrop         scored     n/a          /Volumes/Lab_Drive/models/7cebe37b-e91c-4fa1-a234-401d18420845/results/v3/base-plus_full/80_nMixes_16_batch_129_masktime_10_broad_dropout_02/2026-11-10_15-03-58/model.pt
+
+Every model is scored (n/a = not evaluated on that noise: see the evaluate_on column). Run C-c C-v b to rebuild the tables and figures.
+Every model has per-trial CSVs in /Volumes/Lab_Drive/AEPO/<noise>_eval_modeA_trained_n602_2026-11-10/.
+#+end_example
+* Model Config tables
+#+NAME: model-config-tables
+#+BEGIN_SRC python :results output raw drawer :exports results
+import os, sys; sys.path.insert(0, os.getcwd())
+from org_tables import model_configuration_tables
+print(model_configuration_tables(models, csv_dir=csv_dir))
+#+END_SRC
+* Figure Data
+** Figure Data for Bubbles
+#+NAME: fig-data-bubble
+#+HEADER: :var noise="bubble"
+#+BEGIN_SRC python :results output raw drawer :exports results
+import os, sys; sys.path.insert(0, os.getcwd())
+from org_tables import figure_data
+print(figure_data(noise, models, eval_dir=eval_dir, fig_dir=fig_dir, csv_dir=csv_dir))
+#+END_SRC
+** Figure Data for LibriSpeech
+#+NAME: fig-data-librispeech
+#+HEADER: :var noise="librispeech"
+#+BEGIN_SRC python :results output raw drawer :exports results
+import os, sys; sys.path.insert(0, os.getcwd())
+from org_tables import figure_data
+print(figure_data(noise, models, eval_dir=eval_dir, fig_dir=fig_dir, csv_dir=csv_dir))
+#+END_SRC
+* Bubble comparison figures
+#+NAME: fig-bubble-curve
+#+HEADER: :var figure="spyral_comparison_curve"
+#+BEGIN_SRC python :results value file :exports results
+import os, sys; sys.path.insert(0, os.getcwd())
+from org_tables import make_figure
+return make_figure(figure, models, eval_dir=eval_dir, fig_dir=fig_dir)
+#+END_SRC
+
+#+CAPTION: [Mode A | models with on_charts = yes] Line Plot: Unprocessed @ -28 dB vs. Spiral (-40 dB/oct) @ -16 dB vs. Spiral (-12 dB/oct) @ -13 dB
+#+ATTR_LATEX: :width \textwidth :placement [H]
+#+RESULTS: fig-bubble-curve
+
+#+NAME: fig-bubble-bars
+#+HEADER: :var figure="spyral_comparison_bars"
+#+BEGIN_SRC python :results value file :exports results
+import os, sys; sys.path.insert(0, os.getcwd())
+from org_tables import make_figure
+return make_figure(figure, models, eval_dir=eval_dir, fig_dir=fig_dir)
+#+END_SRC
+
+#+CAPTION: [Mode A | models with on_charts = yes] Grouped Bars: Unprocessed @ -28 dB vs. Spiral (-40 dB/oct) @ -16 dB vs. Spiral (-12 dB/oct) @ -13 dB
+#+ATTR_LATEX: :width \textwidth :placement [H]
+#+RESULTS: fig-bubble-bars
+
+#+NAME: fig-all-models
+#+HEADER: :var figure="all_models_accuracy_modeA"
+#+BEGIN_SRC python :results value file :exports results
+import os, sys; sys.path.insert(0, os.getcwd())
+from org_tables import make_figure
+return make_figure(figure, models, eval_dir=eval_dir, fig_dir=fig_dir)
+#+END_SRC
+
+#+CAPTION: [Mode A | Per-Model Vocoder Comparison] Accuracy Across Unprocessed @ -28 dB, Spiral -40 @ -16 dB, Spiral -12 @ -13 dB
+#+ATTR_LATEX: :width \textwidth :placement [H]
+#+RESULTS: fig-all-models
+
+#+NAME: fig-librispeech-curve
+#+HEADER: :var figure="librispeech_modeA_curve"
+#+BEGIN_SRC python :results value file :exports results
+import os, sys; sys.path.insert(0, os.getcwd())
+from org_tables import make_figure
+return make_figure(figure, models, eval_dir=eval_dir, fig_dir=fig_dir)
+#+END_SRC
+
+#+CAPTION: [LibriSpeech Mix | Mode A | models with on_charts = yes] Line Plot: Unprocessed vs. Spiral (-40 dB/oct) vs. Spiral (-12 dB/oct)
+#+ATTR_LATEX: :width \textwidth :placement [H]
+#+RESULTS: fig-librispeech-curve
+* Confusion Matricies
+#+NAME: confusion-bubble
+#+HEADER: :var noise="bubble"
+#+BEGIN_SRC python :results output raw drawer :exports results
+import os, sys; sys.path.insert(0, os.getcwd())
+from org_tables import confusion_matrices
+print(confusion_matrices(noise, models, eval_dir=eval_dir, csv_dir=csv_dir))
+#+END_SRC
+
+#+RESULTS: confusion-bubble
+:results:
+*Model 1: =trained_80bps= (Trained @ 80 bps)*
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 15 bps | Mode A | Model 1 (trained_80bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps-none_snr-28_bps15.csv
+#+NAME: fig-confusion-trained_80bps-none_snr-28_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/phoneme-classification-main_2026-11-05_12-34-03/none_snr-28_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 30 bps | Mode A | Model 1 (trained_80bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps-none_snr-28_bps30.csv
+#+NAME: fig-confusion-trained_80bps-none_snr-28_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/phoneme-classification-main_2026-11-05_12-34-03/none_snr-28_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 50 bps | Mode A | Model 1 (trained_80bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps-none_snr-28_bps50.csv
+#+NAME: fig-confusion-trained_80bps-none_snr-28_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/phoneme-classification-main_2026-11-05_12-34-03/none_snr-28_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 80 bps | Mode A | Model 1 (trained_80bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps-none_snr-28_bps80.csv
+#+NAME: fig-confusion-trained_80bps-none_snr-28_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/phoneme-classification-main_2026-11-05_12-34-03/none_snr-28_bps80_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 15 bps | Mode A | Model 1 (trained_80bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps-spiral-40_snr-16_bps15.csv
+#+NAME: fig-confusion-trained_80bps-spiral-40_snr-16_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/phoneme-classification-main_2026-11-05_12-34-03/spiral-40_snr-16_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 30 bps | Mode A | Model 1 (trained_80bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps-spiral-40_snr-16_bps30.csv
+#+NAME: fig-confusion-trained_80bps-spiral-40_snr-16_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/phoneme-classification-main_2026-11-05_12-34-03/spiral-40_snr-16_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 50 bps | Mode A | Model 1 (trained_80bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps-spiral-40_snr-16_bps50.csv
+#+NAME: fig-confusion-trained_80bps-spiral-40_snr-16_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/phoneme-classification-main_2026-11-05_12-34-03/spiral-40_snr-16_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 80 bps | Mode A | Model 1 (trained_80bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps-spiral-40_snr-16_bps80.csv
+#+NAME: fig-confusion-trained_80bps-spiral-40_snr-16_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/phoneme-classification-main_2026-11-05_12-34-03/spiral-40_snr-16_bps80_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 15 bps | Mode A | Model 1 (trained_80bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps-spiral-12_snr-13_bps15.csv
+#+NAME: fig-confusion-trained_80bps-spiral-12_snr-13_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/phoneme-classification-main_2026-11-05_12-34-03/spiral-12_snr-13_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 30 bps | Mode A | Model 1 (trained_80bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps-spiral-12_snr-13_bps30.csv
+#+NAME: fig-confusion-trained_80bps-spiral-12_snr-13_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/phoneme-classification-main_2026-11-05_12-34-03/spiral-12_snr-13_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 50 bps | Mode A | Model 1 (trained_80bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps-spiral-12_snr-13_bps50.csv
+#+NAME: fig-confusion-trained_80bps-spiral-12_snr-13_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/phoneme-classification-main_2026-11-05_12-34-03/spiral-12_snr-13_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 80 bps | Mode A | Model 1 (trained_80bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps-spiral-12_snr-13_bps80.csv
+#+NAME: fig-confusion-trained_80bps-spiral-12_snr-13_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/phoneme-classification-main_2026-11-05_12-34-03/spiral-12_snr-13_bps80_cm.png]]
+
+*Model 2: =trained_80bps_then_15bps= (Trained @ 80 -> 15 bps)*
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 15 bps | Mode A | Model 2 (trained_80bps_then_15bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_15bps-none_snr-28_bps15.csv
+#+NAME: fig-confusion-trained_80bps_then_15bps-none_snr-28_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_20-34-35_2026-11-05_12-35-17/none_snr-28_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 30 bps | Mode A | Model 2 (trained_80bps_then_15bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_15bps-none_snr-28_bps30.csv
+#+NAME: fig-confusion-trained_80bps_then_15bps-none_snr-28_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_20-34-35_2026-11-05_12-35-17/none_snr-28_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 50 bps | Mode A | Model 2 (trained_80bps_then_15bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_15bps-none_snr-28_bps50.csv
+#+NAME: fig-confusion-trained_80bps_then_15bps-none_snr-28_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_20-34-35_2026-11-05_12-35-17/none_snr-28_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 80 bps | Mode A | Model 2 (trained_80bps_then_15bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_15bps-none_snr-28_bps80.csv
+#+NAME: fig-confusion-trained_80bps_then_15bps-none_snr-28_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_20-34-35_2026-11-05_12-35-17/none_snr-28_bps80_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 15 bps | Mode A | Model 2 (trained_80bps_then_15bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_15bps-spiral-40_snr-16_bps15.csv
+#+NAME: fig-confusion-trained_80bps_then_15bps-spiral-40_snr-16_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_20-34-35_2026-11-05_12-35-17/spiral-40_snr-16_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 30 bps | Mode A | Model 2 (trained_80bps_then_15bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_15bps-spiral-40_snr-16_bps30.csv
+#+NAME: fig-confusion-trained_80bps_then_15bps-spiral-40_snr-16_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_20-34-35_2026-11-05_12-35-17/spiral-40_snr-16_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 50 bps | Mode A | Model 2 (trained_80bps_then_15bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_15bps-spiral-40_snr-16_bps50.csv
+#+NAME: fig-confusion-trained_80bps_then_15bps-spiral-40_snr-16_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_20-34-35_2026-11-05_12-35-17/spiral-40_snr-16_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 80 bps | Mode A | Model 2 (trained_80bps_then_15bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_15bps-spiral-40_snr-16_bps80.csv
+#+NAME: fig-confusion-trained_80bps_then_15bps-spiral-40_snr-16_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_20-34-35_2026-11-05_12-35-17/spiral-40_snr-16_bps80_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 15 bps | Mode A | Model 2 (trained_80bps_then_15bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_15bps-spiral-12_snr-13_bps15.csv
+#+NAME: fig-confusion-trained_80bps_then_15bps-spiral-12_snr-13_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_20-34-35_2026-11-05_12-35-17/spiral-12_snr-13_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 30 bps | Mode A | Model 2 (trained_80bps_then_15bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_15bps-spiral-12_snr-13_bps30.csv
+#+NAME: fig-confusion-trained_80bps_then_15bps-spiral-12_snr-13_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_20-34-35_2026-11-05_12-35-17/spiral-12_snr-13_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 50 bps | Mode A | Model 2 (trained_80bps_then_15bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_15bps-spiral-12_snr-13_bps50.csv
+#+NAME: fig-confusion-trained_80bps_then_15bps-spiral-12_snr-13_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_20-34-35_2026-11-05_12-35-17/spiral-12_snr-13_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 80 bps | Mode A | Model 2 (trained_80bps_then_15bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_15bps-spiral-12_snr-13_bps80.csv
+#+NAME: fig-confusion-trained_80bps_then_15bps-spiral-12_snr-13_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_20-34-35_2026-11-05_12-35-17/spiral-12_snr-13_bps80_cm.png]]
+
+*Model 3: =trained_80bps_then_12bps= (Trained @ 80 -> 12 bps)*
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 15 bps | Mode A | Model 3 (trained_80bps_then_12bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_12bps-none_snr-28_bps15.csv
+#+NAME: fig-confusion-trained_80bps_then_12bps-none_snr-28_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_18-47-48_2026-11-05_12-36-25/none_snr-28_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 30 bps | Mode A | Model 3 (trained_80bps_then_12bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_12bps-none_snr-28_bps30.csv
+#+NAME: fig-confusion-trained_80bps_then_12bps-none_snr-28_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_18-47-48_2026-11-05_12-36-25/none_snr-28_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 50 bps | Mode A | Model 3 (trained_80bps_then_12bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_12bps-none_snr-28_bps50.csv
+#+NAME: fig-confusion-trained_80bps_then_12bps-none_snr-28_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_18-47-48_2026-11-05_12-36-25/none_snr-28_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 80 bps | Mode A | Model 3 (trained_80bps_then_12bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_12bps-none_snr-28_bps80.csv
+#+NAME: fig-confusion-trained_80bps_then_12bps-none_snr-28_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_18-47-48_2026-11-05_12-36-25/none_snr-28_bps80_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 15 bps | Mode A | Model 3 (trained_80bps_then_12bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_12bps-spiral-40_snr-16_bps15.csv
+#+NAME: fig-confusion-trained_80bps_then_12bps-spiral-40_snr-16_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_18-47-48_2026-11-05_12-36-25/spiral-40_snr-16_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 30 bps | Mode A | Model 3 (trained_80bps_then_12bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_12bps-spiral-40_snr-16_bps30.csv
+#+NAME: fig-confusion-trained_80bps_then_12bps-spiral-40_snr-16_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_18-47-48_2026-11-05_12-36-25/spiral-40_snr-16_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 50 bps | Mode A | Model 3 (trained_80bps_then_12bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_12bps-spiral-40_snr-16_bps50.csv
+#+NAME: fig-confusion-trained_80bps_then_12bps-spiral-40_snr-16_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_18-47-48_2026-11-05_12-36-25/spiral-40_snr-16_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 80 bps | Mode A | Model 3 (trained_80bps_then_12bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_12bps-spiral-40_snr-16_bps80.csv
+#+NAME: fig-confusion-trained_80bps_then_12bps-spiral-40_snr-16_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_18-47-48_2026-11-05_12-36-25/spiral-40_snr-16_bps80_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 15 bps | Mode A | Model 3 (trained_80bps_then_12bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_12bps-spiral-12_snr-13_bps15.csv
+#+NAME: fig-confusion-trained_80bps_then_12bps-spiral-12_snr-13_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_18-47-48_2026-11-05_12-36-25/spiral-12_snr-13_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 30 bps | Mode A | Model 3 (trained_80bps_then_12bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_12bps-spiral-12_snr-13_bps30.csv
+#+NAME: fig-confusion-trained_80bps_then_12bps-spiral-12_snr-13_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_18-47-48_2026-11-05_12-36-25/spiral-12_snr-13_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 50 bps | Mode A | Model 3 (trained_80bps_then_12bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_12bps-spiral-12_snr-13_bps50.csv
+#+NAME: fig-confusion-trained_80bps_then_12bps-spiral-12_snr-13_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_18-47-48_2026-11-05_12-36-25/spiral-12_snr-13_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 80 bps | Mode A | Model 3 (trained_80bps_then_12bps)] Row-normalised; trial counts in tbl-confusion-trained_80bps_then_12bps-spiral-12_snr-13_bps80.csv
+#+NAME: fig-confusion-trained_80bps_then_12bps-spiral-12_snr-13_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-10-31_18-47-48_2026-11-05_12-36-25/spiral-12_snr-13_bps80_cm.png]]
+
+*Model 4: =libri_snr-all= (LibriMix -10/0/+10 dB)*
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 15 bps | Mode A | Model 4 (libri_snr-all)] Row-normalised; trial counts in tbl-confusion-libri_snr-all-none_snr-28_bps15.csv
+#+NAME: fig-confusion-libri_snr-all-none_snr-28_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_01-32-40_2026-11-05_12-37-42/none_snr-28_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 30 bps | Mode A | Model 4 (libri_snr-all)] Row-normalised; trial counts in tbl-confusion-libri_snr-all-none_snr-28_bps30.csv
+#+NAME: fig-confusion-libri_snr-all-none_snr-28_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_01-32-40_2026-11-05_12-37-42/none_snr-28_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 50 bps | Mode A | Model 4 (libri_snr-all)] Row-normalised; trial counts in tbl-confusion-libri_snr-all-none_snr-28_bps50.csv
+#+NAME: fig-confusion-libri_snr-all-none_snr-28_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_01-32-40_2026-11-05_12-37-42/none_snr-28_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 80 bps | Mode A | Model 4 (libri_snr-all)] Row-normalised; trial counts in tbl-confusion-libri_snr-all-none_snr-28_bps80.csv
+#+NAME: fig-confusion-libri_snr-all-none_snr-28_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_01-32-40_2026-11-05_12-37-42/none_snr-28_bps80_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 15 bps | Mode A | Model 4 (libri_snr-all)] Row-normalised; trial counts in tbl-confusion-libri_snr-all-spiral-40_snr-16_bps15.csv
+#+NAME: fig-confusion-libri_snr-all-spiral-40_snr-16_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_01-32-40_2026-11-05_12-37-42/spiral-40_snr-16_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 30 bps | Mode A | Model 4 (libri_snr-all)] Row-normalised; trial counts in tbl-confusion-libri_snr-all-spiral-40_snr-16_bps30.csv
+#+NAME: fig-confusion-libri_snr-all-spiral-40_snr-16_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_01-32-40_2026-11-05_12-37-42/spiral-40_snr-16_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 50 bps | Mode A | Model 4 (libri_snr-all)] Row-normalised; trial counts in tbl-confusion-libri_snr-all-spiral-40_snr-16_bps50.csv
+#+NAME: fig-confusion-libri_snr-all-spiral-40_snr-16_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_01-32-40_2026-11-05_12-37-42/spiral-40_snr-16_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 80 bps | Mode A | Model 4 (libri_snr-all)] Row-normalised; trial counts in tbl-confusion-libri_snr-all-spiral-40_snr-16_bps80.csv
+#+NAME: fig-confusion-libri_snr-all-spiral-40_snr-16_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_01-32-40_2026-11-05_12-37-42/spiral-40_snr-16_bps80_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 15 bps | Mode A | Model 4 (libri_snr-all)] Row-normalised; trial counts in tbl-confusion-libri_snr-all-spiral-12_snr-13_bps15.csv
+#+NAME: fig-confusion-libri_snr-all-spiral-12_snr-13_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_01-32-40_2026-11-05_12-37-42/spiral-12_snr-13_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 30 bps | Mode A | Model 4 (libri_snr-all)] Row-normalised; trial counts in tbl-confusion-libri_snr-all-spiral-12_snr-13_bps30.csv
+#+NAME: fig-confusion-libri_snr-all-spiral-12_snr-13_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_01-32-40_2026-11-05_12-37-42/spiral-12_snr-13_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 50 bps | Mode A | Model 4 (libri_snr-all)] Row-normalised; trial counts in tbl-confusion-libri_snr-all-spiral-12_snr-13_bps50.csv
+#+NAME: fig-confusion-libri_snr-all-spiral-12_snr-13_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_01-32-40_2026-11-05_12-37-42/spiral-12_snr-13_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 80 bps | Mode A | Model 4 (libri_snr-all)] Row-normalised; trial counts in tbl-confusion-libri_snr-all-spiral-12_snr-13_bps80.csv
+#+NAME: fig-confusion-libri_snr-all-spiral-12_snr-13_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_01-32-40_2026-11-05_12-37-42/spiral-12_snr-13_bps80_cm.png]]
+
+*Model 5: =libri_snr-all_extra= (LibriMix -20..+20 dB)*
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 15 bps | Mode A | Model 5 (libri_snr-all_extra)] Row-normalised; trial counts in tbl-confusion-libri_snr-all_extra-none_snr-28_bps15.csv
+#+NAME: fig-confusion-libri_snr-all_extra-none_snr-28_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_03-10-25_2026-11-05_12-39-00/none_snr-28_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 30 bps | Mode A | Model 5 (libri_snr-all_extra)] Row-normalised; trial counts in tbl-confusion-libri_snr-all_extra-none_snr-28_bps30.csv
+#+NAME: fig-confusion-libri_snr-all_extra-none_snr-28_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_03-10-25_2026-11-05_12-39-00/none_snr-28_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 50 bps | Mode A | Model 5 (libri_snr-all_extra)] Row-normalised; trial counts in tbl-confusion-libri_snr-all_extra-none_snr-28_bps50.csv
+#+NAME: fig-confusion-libri_snr-all_extra-none_snr-28_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_03-10-25_2026-11-05_12-39-00/none_snr-28_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Unprocessed at -28 dB, 80 bps | Mode A | Model 5 (libri_snr-all_extra)] Row-normalised; trial counts in tbl-confusion-libri_snr-all_extra-none_snr-28_bps80.csv
+#+NAME: fig-confusion-libri_snr-all_extra-none_snr-28_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_03-10-25_2026-11-05_12-39-00/none_snr-28_bps80_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 15 bps | Mode A | Model 5 (libri_snr-all_extra)] Row-normalised; trial counts in tbl-confusion-libri_snr-all_extra-spiral-40_snr-16_bps15.csv
+#+NAME: fig-confusion-libri_snr-all_extra-spiral-40_snr-16_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_03-10-25_2026-11-05_12-39-00/spiral-40_snr-16_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 30 bps | Mode A | Model 5 (libri_snr-all_extra)] Row-normalised; trial counts in tbl-confusion-libri_snr-all_extra-spiral-40_snr-16_bps30.csv
+#+NAME: fig-confusion-libri_snr-all_extra-spiral-40_snr-16_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_03-10-25_2026-11-05_12-39-00/spiral-40_snr-16_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 50 bps | Mode A | Model 5 (libri_snr-all_extra)] Row-normalised; trial counts in tbl-confusion-libri_snr-all_extra-spiral-40_snr-16_bps50.csv
+#+NAME: fig-confusion-libri_snr-all_extra-spiral-40_snr-16_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_03-10-25_2026-11-05_12-39-00/spiral-40_snr-16_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -40 at -16 dB, 80 bps | Mode A | Model 5 (libri_snr-all_extra)] Row-normalised; trial counts in tbl-confusion-libri_snr-all_extra-spiral-40_snr-16_bps80.csv
+#+NAME: fig-confusion-libri_snr-all_extra-spiral-40_snr-16_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_03-10-25_2026-11-05_12-39-00/spiral-40_snr-16_bps80_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 15 bps | Mode A | Model 5 (libri_snr-all_extra)] Row-normalised; trial counts in tbl-confusion-libri_snr-all_extra-spiral-12_snr-13_bps15.csv
+#+NAME: fig-confusion-libri_snr-all_extra-spiral-12_snr-13_bps15
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_03-10-25_2026-11-05_12-39-00/spiral-12_snr-13_bps15_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 30 bps | Mode A | Model 5 (libri_snr-all_extra)] Row-normalised; trial counts in tbl-confusion-libri_snr-all_extra-spiral-12_snr-13_bps30.csv
+#+NAME: fig-confusion-libri_snr-all_extra-spiral-12_snr-13_bps30
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_03-10-25_2026-11-05_12-39-00/spiral-12_snr-13_bps30_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 50 bps | Mode A | Model 5 (libri_snr-all_extra)] Row-normalised; trial counts in tbl-confusion-libri_snr-all_extra-spiral-12_snr-13_bps50.csv
+#+NAME: fig-confusion-libri_snr-all_extra-spiral-12_snr-13_bps50
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_03-10-25_2026-11-05_12-39-00/spiral-12_snr-13_bps50_cm.png]]
+
+#+CAPTION: [Confusion matrix | Spyral -12 at -13 dB, 80 bps | Mode A | Model 5 (libri_snr-all_extra)] Row-normalised; trial counts in tbl-confusion-libri_snr-all_extra-spiral-12_snr-13_bps80.csv
+#+NAME: fig-confusion-libri_snr-all_extra-spiral-12_snr-13_bps80
+#+ATTR_LATEX: :width 0.55\textwidth :placement [H]
+[[file:/Users/tristanzippert/Desktop/AEPO_Lab/Models/phoneme-classification-main/eval_results/2026-11-04_03-10-25_2026-11-05_12-39-00/spiral-12_snr-13_bps80_cm.png]]
+
+:end:
+
