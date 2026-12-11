@@ -6,7 +6,8 @@ Generate the lab's model evaluation PDF in RStudio from saved evaluation runs.
 
 | What you need | Where to go |
 | --- | --- |
-| See the finished report | [New Quarto PDF](reports/model-evaluations-quarto.pdf) |
+| See the full lab report | [Quarto PDF with original heatmaps](reports/model-evaluations-quarto.pdf) |
+| See the 602-trial Mac test | [Mac pilot PDF](reports/mac-evaluation-602.pdf) |
 | Edit the report in RStudio | [Quarto source](11_5_report.qmd) |
 | Choose models and chart flags | [Model list](models.csv) |
 | Edit charts or heatmaps | [R plotting functions](report_plots.R) |
@@ -31,6 +32,8 @@ quarto render 11_5_report.qmd --to pdf -P "eval_dir:/path/to/eval_results"
 The report uses completed evaluations. [The conversion notes](docs/conversion-notes.md) explain how the Python result reader and R plotting functions fit together.
 
 ## Mac pilot
+
+The [602-trial Mac pilot](reports/mac-evaluation-602.pdf) used the two-epoch smoke checkpoint and 43 fresh noise mixes per lab recording across 14 recordings. It scored 85 out of 602 (14.1%) and verified that Quarto could render a fresh local evaluation.
 
 [evaluate_prepared.py](evaluate_prepared.py) scores one checkpoint on intact bubble-noise WAVs that have already been mixed. It uses the lab's `evaluate_bubble.py` for prediction and saves the usual `results.json` and confusion matrix PNG.
 
