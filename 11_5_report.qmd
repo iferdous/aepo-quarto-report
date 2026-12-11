@@ -1,7 +1,8 @@
 ---
 title: "Model Evaluations and Report (11/5)"
 subtitle: "University of Wisconsin–Madison"
-author: "Tristan Zippert"
+author: >-
+  `r if (nzchar(params$pilot_result)) params$pilot_author else "Tristan Zippert"`
 engine: knitr
 format:
   pdf:
@@ -16,6 +17,7 @@ params:
   models_file: "models.csv"
   python: "python3"
   pilot_result: ""
+  pilot_author: ""
 execute:
   echo: false
   message: false

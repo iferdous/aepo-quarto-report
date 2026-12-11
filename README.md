@@ -48,11 +48,12 @@ python -B evaluate_prepared.py --lab-project "/path/to/lab-project" \
 
 The filenames must start with the seven lab phoneme labels, and the audio must be mono at 16 kHz. The scorer uses the available accelerator by default, and `--device cpu` selects the CPU. Transformers needs access to the WavLM config and feature extractor for the checkpoint. A local cache can supply both.
 
-In RStudio, set `pilot_result` to the exact `results.json` path printed by the scorer and click **Render**. The pilot displays one condition, its trial count and accuracy, and its confusion matrix. For the full report, clear `pilot_result` and set `eval_dir` to the full run archive.
+In RStudio, set `pilot_result` to the exact `results.json` path printed by the scorer and set `pilot_author` to the name of the person preparing the pilot. Click **Render** to see the test condition, trial count, accuracy, and confusion matrix. For the full report, clear `pilot_result` and set `eval_dir` to the full run archive.
 
 To save the pilot under a separate filename from the terminal:
 
 ```sh
 quarto render 11_5_report.qmd --to pdf -P "pilot_result:/path/to/results.json" \
+  -P "pilot_author:Your Name" \
   -M "title:Mac Model Evaluation Pilot" --output sam-mac-pilot.pdf
 ```
