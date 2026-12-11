@@ -12,7 +12,7 @@ Generate the lab's model evaluation PDF in RStudio from saved evaluation runs.
 | Choose models and chart flags | [Model list](models.csv) |
 | Edit charts or heatmaps | [R plotting functions](report_plots.R) |
 | Score prepared clips and render a test PDF | [Mac pilot](#mac-pilot) |
-| See what changed and how it was checked | [Conversion and validation notes](docs/conversion-notes.md) |
+| See what changed and how it was checked | [Quarto conversion and validation](docs/quarto-conversion-and-validation.md) |
 | Compare with Tristan's original | [Original Org source](11_5_report.org) · [Original PDF](11_9_report.pdf) |
 
 ## Render in RStudio
@@ -29,7 +29,7 @@ The equivalent terminal command, run from the repo, is:
 quarto render 11_5_report.qmd --to pdf -P "eval_dir:/path/to/eval_results"
 ```
 
-The report uses completed evaluations. [The conversion notes](docs/conversion-notes.md) explain how the Python result reader and R plotting functions fit together.
+The report uses completed evaluations. The [Quarto conversion and validation guide](docs/quarto-conversion-and-validation.md) explains how the Python result reader and R plotting functions fit together.
 
 ## Mac pilot
 

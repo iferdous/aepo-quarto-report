@@ -1,4 +1,4 @@
-# Conversion notes
+# Quarto conversion and validation
 
 [Project home](../README.md) · [Editable Quarto report](../11_5_report.qmd) · [Generated PDF](../reports/model-evaluations-quarto.pdf)
 
