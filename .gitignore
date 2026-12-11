@@ -10,3 +10,6 @@ __pycache__/
 /11_5_report.tex
 /11_5_report.knit.md
 /11_5_report_files/
+/.pilot-venv/
+/pilot-results/
+/sam-mac-pilot.pdf

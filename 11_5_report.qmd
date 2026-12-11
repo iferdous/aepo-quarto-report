@@ -15,6 +15,7 @@ params:
   eval_dir: "eval_results"
   models_file: "models.csv"
   python: "python3"
+  pilot_result: ""
 execute:
   echo: false
   message: false
@@ -34,6 +35,7 @@ read_report <- function(params) {
   args <- c("-B", "report_data.py", "--project-dir", params$project_dir,
             "--eval-dir", params$eval_dir, "--models-file", params$models_file,
             "--output", output)
+  if (nzchar(params$pilot_result)) args <- c(args, "--pilot-result", params$pilot_result)
   diagnostic <- suppressWarnings(system2(python, shQuote(args), stdout = TRUE, stderr = TRUE))
   if (!is.null(attr(diagnostic, "status")) || !file.exists(output)) {
     stop(paste(diagnostic, collapse = "\n"), call. = FALSE)
@@ -52,22 +54,37 @@ row_table <- function(rows) {
 }
 
 report <- read_report(params)
+pilot <- !is.null(report$pilot)
 models <- report$models
 labels <- unlist(report$labels)
 short_names <- setNames(vapply(models, `[[`, "", "short"), vapply(models, `[[`, "", "key"))
 model_labels <- setNames(vapply(models, `[[`, "", "label"), names(short_names))
-bubble <- prepare_chart(report$charts$bubble, models, "bubble")
-libri <- prepare_chart(report$charts$librispeech, models, "librispeech")
+if (!pilot) {
+  bubble <- prepare_chart(report$charts$bubble, models, "bubble")
+  libri <- prepare_chart(report$charts$librispeech, models, "librispeech")
+}
 ```
 
 # Test conditions
 
 ```{r}
 #| label: test-conditions
+#| results: asis
 
-conditions <- row_table(report$test_grid)
-conditions[[1]] <- gsub("=", "", conditions[[1]], fixed = TRUE)
-knitr::kable(conditions, format = "pipe")
+if (pilot) {
+  run <- report$pilot
+  cat("Fresh Mac pilot using one baseline checkpoint and prepared WAV clips.\n\n")
+  print(knitr::kable(data.frame(
+    Condition = "Intact speech with bubble noise",
+    `SNR (dB)` = run$snr, `Bubbles per second` = run$rate, Trials = run$n,
+    Correct = run$correct, `Accuracy (%)` = sprintf("%.1f", run$accuracy),
+    check.names = FALSE
+  ), format = "pipe"))
+} else {
+  conditions <- row_table(report$test_grid)
+  conditions[[1]] <- gsub("=", "", conditions[[1]], fixed = TRUE)
+  print(knitr::kable(conditions, format = "pipe"))
+}
 ```
 
 # Model configurations
@@ -92,26 +109,31 @@ for (model in models) {
 }
 ```
 
-# Figure data
-
 ```{r}
 #| label: figure-data
 #| results: asis
 
-figure_data <- list("Bubble noise (bubbles per second)" = bubble, "LibriSpeech mix (SNR in dB)" = libri)
-for (name in names(figure_data)) {
-  cat("\n\n## ", name, "\n\n", sep = "")
-  rows <- figure_data[[name]]
-  for (condition in unique(as.character(rows$condition))) {
-    cat("\n\n### ", condition, "\n\n", sep = "")
-    selected <- rows[rows$condition == condition, ]
-    print(knitr::kable(figure_table(selected, short_names), format = "pipe", digits = 1))
-    cat("\n\n")
+if (!pilot) {
+  cat("\n\n# Figure data\n\n")
+  figure_data <- list("Bubble noise (bubbles per second)" = bubble, "LibriSpeech mix (SNR in dB)" = libri)
+  for (name in names(figure_data)) {
+    cat("\n\n## ", name, "\n\n", sep = "")
+    rows <- figure_data[[name]]
+    for (condition in unique(as.character(rows$condition))) {
+      cat("\n\n### ", condition, "\n\n", sep = "")
+      selected <- rows[rows$condition == condition, ]
+      print(knitr::kable(figure_table(selected, short_names), format = "pipe", digits = 1))
+      cat("\n\n")
+    }
   }
 }
 ```
 
-# Bubble comparison figures
+```{r}
+#| label: bubble-heading
+#| results: asis
+if (!pilot) cat("\n\n# Bubble comparison figures\n\n")
+```
 
 ```{r}
 #| label: fig-bubble-curve
@@ -120,7 +142,7 @@ for (name in names(figure_data)) {
 #| fig-width: 9
 #| fig-height: 4.6
 
-accuracy_plot(bubble, "bubble", reference = report$chance)
+if (!pilot) accuracy_plot(bubble, "bubble", reference = report$chance)
 ```
 
 ```{r}
@@ -130,7 +152,7 @@ accuracy_plot(bubble, "bubble", reference = report$chance)
 #| fig-width: 9
 #| fig-height: 8
 
-accuracy_plot(bubble, "bubble", view = "bars", reference = 50)
+if (!pilot) accuracy_plot(bubble, "bubble", view = "bars", reference = 50)
 ```
 
 ```{r}
@@ -140,10 +162,14 @@ accuracy_plot(bubble, "bubble", view = "bars", reference = 50)
 #| fig-width: 9
 #| fig-height: 8
 
-accuracy_plot(bubble, "bubble", view = "models", reference = 50)
+if (!pilot) accuracy_plot(bubble, "bubble", view = "models", reference = 50)
 ```
 
-# LibriSpeech comparison
+```{r}
+#| label: librispeech-heading
+#| results: asis
+if (!pilot) cat("\n\n# LibriSpeech comparison\n\n")
+```
 
 ```{r}
 #| label: fig-librispeech-curve
@@ -152,12 +178,12 @@ accuracy_plot(bubble, "bubble", view = "models", reference = 50)
 #| fig-width: 9
 #| fig-height: 4.6
 
-accuracy_plot(libri, "librispeech", reference = report$chance)
+if (!pilot) accuracy_plot(libri, "librispeech", reference = report$chance)
 ```
 
 # Confusion matrices
 
-Rows show the true phoneme and columns show the model prediction. Cell values are row percentages. N is the number of trials for that row.
+Rows show the true phoneme and columns show the model prediction. Heatmaps display row proportions and the tables display row percentages. N is the number of trials for that row.
 
 ```{r}
 #| label: bubble-confusions
@@ -174,7 +200,7 @@ for (model in models) {
       next
     }
     cat("\n\n### ", group$rate, " bubbles per second\n\n", sep = "")
-    print(confusion_plot(group$matrices, labels))
+    show_confusion_heatmaps(group$matrices, labels)
     cat("\n\n")
     for (entry in group$matrices) {
       caption <- sprintf("%s at %g dB, %.1f%% overall accuracy (run %s)",

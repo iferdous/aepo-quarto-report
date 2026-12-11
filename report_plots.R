@@ -113,25 +113,49 @@ confusion_plot <- function(entries, labels) {
             entry$snr, entry$accuracy)
   }, "")
   frames <- lapply(seq_along(entries), function(index) {
-    values <- matrix_values(entries[[index]], labels)
+    counts <- do.call(rbind, lapply(entries[[index]]$counts, unlist))
+    totals <- rowSums(counts)
+    values <- counts / ifelse(totals == 0, NA_real_, totals)
     data.frame(true = rep(labels, times = length(labels)),
                predicted = rep(labels, each = length(labels)),
-               percentage = as.vector(values), panel = panels[index])
+               fraction = as.vector(values), panel = panels[index])
   })
   data <- do.call(rbind, frames)
   data$panel <- factor(data$panel, levels = panels)
-  data$annotation <- ifelse(is.na(data$percentage), "-", sprintf("%.1f", data$percentage))
-  data$text_colour <- ifelse(!is.na(data$percentage) & data$percentage >= 58, "white", "#26364A")
-  ggplot(data, aes(predicted, true, fill = percentage)) +
-    geom_tile(colour = "white", linewidth = 0.25) +
+  midpoint <- mean(range(data$fraction, na.rm = TRUE))
+  data$annotation <- ifelse(is.na(data$fraction), "-", sprintf("%.2f", data$fraction))
+  data$text_colour <- ifelse(data$fraction > midpoint, "#440154", "#FDE725")
+  ggplot(data, aes(predicted, true, fill = fraction)) +
+    geom_tile() +
     geom_text(aes(label = annotation, colour = text_colour), size = 2.45) +
     scale_colour_identity() +
-    scale_fill_gradient(low = "#EDF5FB", high = "#123B62", limits = c(0, 100),
-                        na.value = "#DDE4EA", name = "Row %") +
+    scale_fill_viridis_c(option = "D", guide = "none", na.value = "grey85") +
     scale_x_discrete(limits = labels) + scale_y_discrete(limits = rev(labels)) +
     facet_wrap(vars(panel), nrow = 1) + coord_fixed() +
-    labs(x = "Predicted phoneme", y = "True phoneme") +
+    labs(x = "Predicted label", y = "True label") +
     report_theme() +
     theme(panel.grid = element_blank(), axis.text.x = element_text(angle = 40, hjust = 1),
-          axis.text = element_text(size = 8), legend.title = element_text())
+          axis.text = element_text(size = 8))
+}
+
+show_confusion_heatmaps <- function(entries, labels) {
+  has_image <- vapply(entries, function(entry) !is.null(entry$image), logical(1))
+  if (any(has_image)) {
+    originals <- entries[has_image]
+    # Quarto hands relative figure paths to LaTeX. Stage the selected PNGs unchanged.
+    assets <- file.path(knitr::opts_current$get("fig.path"), "evaluation-matrices")
+    dir.create(assets, recursive = TRUE, showWarnings = FALSE)
+    filenames <- vapply(originals, function(entry) {
+      paste(entry$folder, basename(entry$image), sep = "_")
+    }, "")
+    paths <- file.path(assets, filenames)
+    copied <- file.copy(vapply(originals, `[[`, "", "image"), paths, overwrite = TRUE)
+    if (!all(copied)) stop("Could not stage confusion matrix PNGs for the report.")
+    width <- if (sum(has_image) == 1) 57 else floor(96 / sum(has_image))
+    images <- sprintf("![](<%s>){width=%d%%}", utils::URLencode(paths), width)
+    cat("\n\n", paste(images, collapse = " "), "\n\n", sep = "")
+  }
+  if (any(!has_image)) {
+    print(confusion_plot(entries[!has_image], labels))
+  }
 }

@@ -4,6 +4,7 @@ import argparse
 import csv
 import importlib.util
 import json
+import math
 import os
 import sys
 import tempfile
@@ -31,27 +32,66 @@ def chart_rows(report, noise, registry, selected):
     return rows
 
 
-def confusion_rows(report, registry, selected):
+def matrix_entry(report, result, condition, run_dir, vocoder):
+    counts = result["confusion_counts"]
+    matrix = [[counts[actual][predicted] for predicted in report.LABELS]
+              for actual in report.LABELS]
+    totals = [sum(row) for row in matrix]
+    percentages = [[round(100 * count / total, 1) if total else None for count in row]
+                   for row, total in zip(matrix, totals)]
+    image = run_dir / f"{condition}_cm.png"
+    return {
+        "condition": condition,
+        "vocoder": vocoder,
+        "snr": float(result["snr_db"]),
+        "accuracy": report._pct(result["accuracy"]),
+        "folder": run_dir.name,
+        "counts": matrix,
+        "percentages": percentages,
+        "image": str(image.resolve()) if image.is_file() else None,
+    }
+
+
+def confusion_rows(report, registry, selected, eval_dir):
     groups = []
     for model, rate, conditions in report._confusions("bubble", registry, selected):
-        matrices = []
-        for vocoder, name, result, folder, key in conditions:
-            counts = result["confusion_counts"]
-            matrix = [[counts[actual][predicted] for predicted in report.LABELS]
-                      for actual in report.LABELS]
-            percentages = [[round(100.0 * count / sum(row), 1) if sum(row) else None
-                            for count in row] for row in matrix]
-            matrices.append({
-                "condition": name,
-                "vocoder": vocoder,
-                "snr": key[2],
-                "accuracy": report._pct(result["accuracy"]),
-                "folder": folder,
-                "counts": matrix,
-                "percentages": percentages,
-            })
+        matrices = [matrix_entry(report, result, name, eval_dir / folder, vocoder)
+                    for vocoder, name, result, folder, _ in conditions]
         groups.append({"model": model["key"], "rate": rate, "matrices": matrices})
     return groups
+
+
+def pilot_payload(report, path):
+    evaluation = json.loads(path.read_text(encoding="utf-8"))
+    conditions = evaluation["conditions"]
+    if (len(conditions) != 1 or report._noise(evaluation) != "bubble"
+            or evaluation.get("spec_augment_eval") or evaluation["labels"] != report.LABELS):
+        raise ValueError("Expected one standard bubble-noise evaluation with the lab's seven labels.")
+    name, result = next(iter(conditions.items()))
+    rate = result["bubbles_per_sec"]
+    if (result["vocoder"] != "none" or
+            name != f"none_snr{result['snr_db']:g}_bps{rate}"):
+        raise ValueError("The pilot expects one intact bubble-noise result.")
+
+    entry = matrix_entry(report, result, name, path.parent, "none")
+    n = result["n"]
+    correct = sum(row[i] for i, row in enumerate(entry["counts"]))
+    if (n <= 0 or sum(map(sum, entry["counts"])) != n
+            or not math.isclose(correct / n, result["accuracy"])):
+        raise ValueError("The pilot's confusion counts, trial count and accuracy disagree.")
+
+    checkpoint = Path(evaluation["model_path"])
+    label = f"Baseline checkpoint ({checkpoint.parent.name}/{checkpoint.name})"
+    registry = [{"key": "pilot", "path": str(checkpoint), "number": 1}]
+    return {
+        "pilot": {"n": n, "correct": correct, "rate": rate, "snr": result["snr_db"],
+                  "accuracy": entry["accuracy"], "run": path.parent.name},
+        "models": [{"key": "pilot", "short": "Baseline", "label": label}],
+        "labels": report.LABELS,
+        "configurations": {"pilot": report._config_rows(
+            evaluation.get("training_config"), None, registry, str(checkpoint.parent))},
+        "confusion": [{"model": "pilot", "rate": rate, "matrices": [entry]}],
+    }
 
 
 def recover_training_configs(report, eval_dir, registry):
@@ -78,7 +118,20 @@ def main():
     parser.add_argument("--eval-dir", type=Path, required=True)
     parser.add_argument("--models-file", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--pilot-result", type=Path,
+                        help="A results.json with one intact bubble-noise condition")
     args = parser.parse_args()
+
+    if args.pilot_result is not None:
+        import org_tables as report
+
+        try:
+            payload = pilot_payload(report, args.pilot_result.resolve())
+        except (OSError, ValueError, KeyError) as exc:
+            parser.exit(2, f"Unable to read pilot result: {exc}\n")
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, allow_nan=False),
+                               encoding="utf-8")
+        return
 
     project_dir = args.project_dir.absolute()
     eval_dir = project_dir / args.eval_dir
@@ -122,7 +175,7 @@ def main():
         }
         charts = {noise: chart_rows(report, noise, registry, selected)
                   for noise in ("bubble", "librispeech")}
-        confusion = confusion_rows(report, registry, selected)
+        confusion = confusion_rows(report, registry, selected, eval_dir)
     except SystemExit as exc:
         if isinstance(exc.code, str):
             parser.exit(2, f"Unable to prepare report data: {exc.code} "
