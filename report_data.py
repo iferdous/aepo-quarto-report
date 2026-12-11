@@ -83,9 +83,16 @@ def pilot_payload(report, path):
     checkpoint = Path(evaluation["model_path"])
     label = f"Baseline checkpoint ({checkpoint.parent.name}/{checkpoint.name})"
     registry = [{"key": "pilot", "path": str(checkpoint), "number": 1}]
+    settings = evaluation.get("test_set") or {}
+    input_source = "saved evaluation results"
+    if settings.get("input") == "prepared_wavs":
+        input_source = "prepared WAV clips"
+    elif settings.get("n_mixes"):
+        input_source = "generated bubble-noise mixes"
     return {
         "pilot": {"n": n, "correct": correct, "rate": rate, "snr": result["snr_db"],
-                  "accuracy": entry["accuracy"], "run": path.parent.name},
+                  "accuracy": entry["accuracy"], "run": path.parent.name,
+                  "input_source": input_source},
         "models": [{"key": "pilot", "short": "Baseline", "label": label}],
         "labels": report.LABELS,
         "configurations": {"pilot": report._config_rows(

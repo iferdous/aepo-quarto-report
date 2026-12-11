@@ -73,7 +73,7 @@ if (!pilot) {
 
 if (pilot) {
   run <- report$pilot
-  cat("Fresh Mac pilot using one baseline checkpoint and prepared WAV clips.\n\n")
+  cat(sprintf("Mac pilot using one baseline checkpoint and %s.\n\n", run$input_source))
   print(knitr::kable(data.frame(
     Condition = "Intact speech with bubble noise",
     `SNR (dB)` = run$snr, `Bubbles per second` = run$rate, Trials = run$n,
