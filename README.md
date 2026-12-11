@@ -8,7 +8,7 @@ Generate the lab's model evaluation PDF in RStudio from saved evaluation runs.
 | --- | --- |
 | See the full lab report | [Quarto PDF with original heatmaps](reports/model-evaluations-quarto.pdf) |
 | See the 602-trial Mac test | [Mac pilot PDF](reports/mac-evaluation-602.pdf) |
-| Use the audio from the Mac tests | [Evaluation audio](audio/README.md) |
+| Browse Sam's test clips and the lab source recordings | [Evaluation audio](audio/README.md) |
 | Edit the report in RStudio | [Quarto source](11_5_report.qmd) |
 | Choose models and chart flags | [Model list](models.csv) |
 | Edit charts or heatmaps | [R plotting functions](report_plots.R) |
